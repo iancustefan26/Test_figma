@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AUMOVIO – Mobile UI</title>
+  <style>
+    /* ===== THEME TOKENS ===== */
+    :root {
+      /* brand gradient */
+      --grad-start: #ff7a1a;
+      --grad-mid: #ff3b2f;
+      --grad-end: #9036b3;
+
+      /* global */
+      --c-bg: #2f2f31;
+      /* app background */
+      --c-text: #ffffff;
+      /* primary text */
+      --c-muted: rgba(255, 255, 255, .75);
+
+      /* surfaces & borders */
+      --c-surface: rgba(0, 0, 0, .35);
+      /* cards, panels */
+      --c-surface-2: rgba(255, 255, 255, .08);
+      /* subtle buttons, inputs, chips */
+      --c-hover: rgba(255, 255, 255, .12);
+      /* hover state */
+      --c-border: rgba(255, 255, 255, .18);
+      --c-border-strong: rgba(255, 255, 255, .25);
+
+      /* overlays */
+      --c-scrim: rgba(0, 0, 0, .35);
+      --c-toast: rgba(0, 0, 0, .55);
+
+      /* component-specific (optional overrides) */
+      --c-drawer-bg: #101012;
+      --c-bottomnav-bg: rgba(18, 18, 18, .45);
+
+      /* misc */
+      --shadow: 0 8px 24px rgba(0, 0, 0, .35);
+      --blur: 22px;
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Example light theme: apply on <body class="theme-light"> if you want */
+    .theme-light {
+      --c-bg: #f5f5f7;
+      --c-text: #111;
+      --c-muted: rgba(0, 0, 0, .65);
+      --c-surface: rgba(255, 255, 255, .85);
+      --c-surface-2: rgba(0, 0, 0, .06);
+      --c-hover: rgba(0, 0, 0, .08);
+      --c-border: rgba(0, 0, 0, .14);
+      --c-border-strong: rgba(0, 0, 0, .22);
+      --c-scrim: rgba(0, 0, 0, .35);
+      --c-toast: rgba(0, 0, 0, .75);
+      --c-drawer-bg: #ffffff;
+      --c-bottomnav-bg: rgba(255, 255, 255, .8);
+    }
+
+    /* ===== RESET / BASE ===== */
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--c-text);
+      background: var(--c-bg);
+      overflow: hidden
+    }
+
+    .gradient {
+      background: linear-gradient(135deg, var(--grad-start), var(--grad-mid) 45%, var(--grad-end))
+    }
+
+    .overlay {
+      position: fixed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      inset: 0;
+      pointer-events: none
+    }
+
+    /* ===== TOP FLOATING BAR ===== */
+    .top-fab {
+      position: absolute;
+      left: 7%;
+      top: 4.8%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: auto
+    }
+
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      backdrop-filter: blur(var(--blur));
+      -webkit-backdrop-filter: blur(var(--blur));
+      border: 1px solid var(--c-border);
+      background: var(--c-surface);
+      color: var(--c-text);
+      box-shadow: var(--shadow)
+    }
+
+    .icon-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface-2);
+      color: var(--c-text);
+      display: none;
+      place-items: center;
+      cursor: pointer;
+      transition: transform .12s ease, background .2s ease;
+      box-shadow: var(--shadow)
+    }
+
+    .icon-btn:active {
+      transform: scale(.98)
+    }
+
+    .weather {
+      font-weight: 600
+    }
+
+    .muted {
+      color: var(--c-muted);
+      font-weight: 500
+    }
+
+    /* ===== CONTENT PAGES ===== */
+    main {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: auto;
+    }
+
+    .page {
+      opacity: 0;
+      color: var(--c-text);
+      transition: opacity .18s ease, transform .18s ease;
+      display: none
+    }
+
+    .page.active {
+      height: 90%;
+      display: flex;
+      align-items: start;
+      justify-content: start;
+      color: var(--c-text);
+      opacity: 1;
+      transform: none
+    }
+
+    .card {
+      min-width: 64vw;
+      max-width: 88vw;
+      padding: 16px 18px;
+      border-radius: 18px;
+      text-align: center;
+      color: var(--c-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: .04em
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--c-muted)
+    }
+
+    /* ===== SETTINGS FORM ===== */
+    .settings-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      justify-content: start;
+      max-width: 92vw;
+      text-align: left;
+      max-height: 80vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 6px
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 10px
+    }
+
+    @media (min-width:520px) {
+      .settings-grid {
+        grid-template-columns: 1fr 1fr
+      }
+    }
+
+    .setting {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--c-text)
+    }
+
+    .setting label {
+      font-weight: 700;
+      letter-spacing: .02em;
+      color: var(--c-text)
+    }
+
+    .setting .hint {
+      font-size: 12px;
+      color: var(--c-muted)
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .row input[type="checkbox"] {
+      width: 20px;
+      height: 20px
+    }
+
+    .row input[type="range"] {
+      width: 100%
+    }
+
+    .row input[type="number"] {
+      width: 120px
+    }
+
+    .row select,
+    .row input[type="number"],
+    .row input[type="text"] {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface-2);
+      color: var(--c-text)
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface-2);
+      color: var(--c-text);
+      font-weight: 700;
+      cursor: pointer
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--grad-start), var(--grad-mid) 45%, var(--grad-end));
+      border-color: transparent;
+      color: #fff
+    }
+
+    .btn:active {
+      transform: translateY(1px)
+    }
+
+    /* ===== TRIPS ===== */
+    .trips-wrap {
+      min-width: 64vw;
+      max-width: min(92vw, 820px);
+      height: 90vh;
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      justify-content: start;
+      text-align: left
+    }
+
+    .trip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+      max-height: 62vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 6px;
+      color: var(--c-text)
+    }
+
+    .trip-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+      color: var(--c-text)
+    }
+
+    .trip-item:hover {
+      background: var(--c-hover)
+    }
+
+    .trip-title {
+      font-weight: 800;
+      letter-spacing: .02em;
+      color: var(--c-text);
+      text-align: start;
+    }
+
+    .trip-meta {
+      font-size: 12px;
+      color: var(--c-muted)
+    }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px
+    }
+
+    .chip {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface);
+      color: var(--c-text)
+    }
+
+    .right {
+      text-align: right;
+      white-space: nowrap;
+      color: var(--c-text)
+    }
+
+    .details-panel {
+      position: absolute;
+      inset: auto 0 0 0;
+      transform: translateY(1000%);
+      transition: transform .28s;
+      background: var(--c-drawer-bg);
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      border: 1px solid var(--c-border);
+      box-shadow: var(--shadow);
+      max-height: 78vh;
+      display: flex;
+      flex-direction: column;
+      color: var(--c-text)
+    }
+
+    .details-panel.open {
+      transform: none
+    }
+
+    .details-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--c-border)
+    }
+
+    .details-header .btn {
+      padding: 8px 12px;
+      border-radius: 12px
+    }
+
+    .details-body {
+      padding: 12px 16px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 8px 0
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface-2);
+      color: var(--c-text)
+    }
+
+    .stat .k {
+      font-size: 12px;
+      color: var(--c-muted)
+    }
+
+    .stat .v {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--c-text)
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px
+    }
+
+    /* ===== SPEED SIGN ===== */
+    .speed-sign {
+      position: absolute;
+      right: 1%;
+      top: 1%;
+      width: 84px;
+      height: 84px;
+      display: grid;
+      place-items: center;
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .45));
+      pointer-events: auto
+    }
+
+    /* ===== CTA BANNER ===== */
+    .banner.cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #fff;
+    }
+
+    .banner.cta .cta-text {
+      flex: 1;
+    }
+
+    .banner.cta h3 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .banner.cta p {
+      margin: 0;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .btn.large {
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, .25);
+      cursor: pointer;
+      transition: background .2s ease;
+    }
+
+    .btn.large:hover {
+      background: rgba(0, 0, 0, 0.35);
+    }
+
+
+    /* ===== BOTTOM NAV ===== */
+    .bottom-nav {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(14px + var(--safe-bottom));
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+      border: 1px solid var(--c-border-strong);
+      background: var(--c-bottomnav-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px)
+    }
+
+    .nav-btn {
+      transition: .5s;
+      display: flex;
+      width: 60px;
+      aspect-ratio: 1/1;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 64px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface-2);
+      color: var(--c-text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer
+    }
+
+    .nav-btn.active {
+      transition: .5s;
+      background: linear-gradient(135deg, var(--grad-start), var(--grad-mid) 45%, var(--grad-end));
+      color: #fff
+    }
+
+    /* ===== DRAWER ===== */
+    .scrim {
+      position: absolute;
+      inset: 0;
+      background: var(--c-scrim);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease
+    }
+
+    .drawer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: min(82vw, 340px);
+      background: var(--c-drawer-bg);
+      color: var(--c-text);
+      transform: translateX(-100%);
+      transition: transform .28s ease;
+      padding-top: calc(20px + var(--safe-top));
+      display: flex;
+      flex-direction: column
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 18px 8px
+    }
+
+    .brand {
+      font-weight: 800;
+      letter-spacing: .06em
+    }
+
+    /* ===== INSIGHTS BANNER ===== */
+    .banner.insights .metrics {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface-2);
+    }
+
+    .metric .k {
+      font-size: 12px;
+      color: var(--c-muted)
+    }
+
+    .metric .v {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--c-text)
+    }
+
+    .banner.insights .hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--c-muted)
+    }
+
+    /* ===== VEHICLE BANNER ===== */
+    .banner.vehicle .row.between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between
+    }
+
+    .pill.weather {
+      position: absolute;
+      top: 5%;
+      left: 5%;
+    }
+
+    .banner.vehicle .gauge {
+      position: relative;
+      margin: 10px 0 8px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface-2);
+      overflow: hidden;
+    }
+
+    .banner.vehicle .gauge-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(135deg, var(--grad-start), var(--grad-mid) 45%, var(--grad-end));
+      transition: width .35s ease;
+    }
+
+    .banner.vehicle .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .header-wrapper {
+
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cameraCard {
+      width: 100vw;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drawer nav a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      text-decoration: none;
+      color: var(--c-text);
+      font-weight: 600;
+      border-top: 1px solid var(--c-border)
+    }
+
+    .drawer nav a .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%
+    }
+
+    .tripCard{
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drawer nav a:hover {
+      background: var(--c-hover)
+    }
+
+    .drawer.open {
+      transform: none
+    }
+
+    .scrim.visible {
+      opacity: 1;
+      pointer-events: auto
+    }
+
+    /* ===== HOME BANNERS ===== */
+    .home-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      justify-content: start;
+      overflow-y: scroll;
+      gap: 16px;
+      height: 80vh;
+      padding-top: 0vh;
+      width: min(92vw, 780px);
+    }
+
+    .banner {
+      border-radius: 18px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface);
+      padding: 16px 18px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      color: var(--c-text);
+    }
+
+    .banner.gradient {
+      background: linear-gradient(135deg, var(--grad-start), var(--grad-mid) 45%, var(--grad-end));
+      color: #fff;
+    }
+
+    .banner h2,
+    .banner h3 {
+      margin: 0 0 6px;
+      font-weight: 800;
+      letter-spacing: .02em;
+    }
+
+    .banner p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--c-muted);
+    }
+
+    .trip-meta {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--c-muted);
+    }
+
+    .banner.profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .banner.profile .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid var(--c-border);
+      object-fit: cover;
+    }
+
+    .banner.profile .info h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .banner.profile .info p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--c-muted);
+    }
+
+    .btn.small {
+      margin-left: auto;
+      padding: 8px 12px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: absolute;
+      left: 50%;
+      bottom: calc(80px + var(--safe-bottom));
+      transform: translateX(-50%);
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--c-border-strong);
+      background: var(--c-toast);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+      color: var(--c-text)
+    }
+
+    .toast.show {
+      opacity: 1
+    }
+
+    @media (max-width:360px) {
+      .speed-sign {
+        width: 74px;
+        height: 74px
+      }
+    }
+  </style>
+
+</head>
+
+<body>
+  <div class="overlay">
+    <main id="pages">
+      <section id="home" class="page active">
+        <div class="home-wrap">
+
+          <!-- Start Trip Banner -->
+          <div class="banner cta gradient">
+            <div class="cta-text">
+              <h3>Ready to hit the road?</h3>
+              <p>Start a new trip and track your journey with AUMOVIO</p>
+            </div>
+            <button class="btn large" id="startTripBtn">Start Trip</button>
+          </div>
+
+          <!-- Last Trip Banner -->
+          <div class="banner">
+            <h3>Last Trip</h3>
+            <p>📍 From <strong>Main St</strong> → <strong>Downtown</strong></p>
+            <div class="trip-meta">
+              <span>Distance: 14.2 km</span>
+              <span>Duration: 22 min</span>
+              <span>Eco Score: 82/100</span>
+            </div>
+          </div>
+
+          <!-- Driver Profile Banner -->
+          <div class="banner profile">
+            <img src="https://via.placeholder.com/64" alt="Driver avatar" class="avatar" />
+            <div class="info">
+              <h3>John Doe</h3>
+              <p class="muted">Level 3 • 256 trips</p>
+            </div>
+            <button class="btn small">View Profile</button>
+          </div>
+
+          <!-- Driving Insights Banner -->
+          <div class="banner insights">
+            <h3>Driving Insights</h3>
+            <div class="metrics">
+              <div class="metric">
+                <div class="k">Weekly distance</div>
+                <div class="v" id="ins_week_km">– km</div>
+              </div>
+              <div class="metric">
+                <div class="k">Avg eco score</div>
+                <div class="v" id="ins_eco">– / 100</div>
+              </div>
+              <div class="metric">
+                <div class="k">Safety score</div>
+                <div class="v" id="ins_safety">– / 100</div>
+              </div>
+            </div>
+            <div class="hint">Keep it smooth—earn higher eco & safety scores over time.</div>
+          </div>
+
+
+        </div>
+      </section>
+
+
+      <section id="camera" class="page">
+        <div class="card">
+          <h2>Camera</h2>
+          <p>Live camera & overlays</p>
+        </div>
+      </section>
+      <section id="trips" class="page">
+        <div class="card trips-wrap">
+          <h2>Trips</h2>
+          <p>Recent drives, stats & logs</p>
+
+          <div id="tripList" class="trip-list" role="list"></div>
+
+          <!-- Slide-up details sheet -->
+          <div id="tripDetails" class="details-panel" aria-hidden="true">
+            <div class="details-header">
+              <button type="button" class="btn" id="tripBackBtn">← Back</button>
+              <div style="font-weight:800" id="tripTitle">Trip</div>
+              <div style="margin-left:auto" class="muted" id="tripDate"></div>
+            </div>
+            <div class="details-body" id="tripBody">
+              <!-- filled by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="trip" class="page">
+        <div class="header-wrapper">
+          <div class="pill weather" id="weatherPill" role="status" aria-live="polite">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" fill="url(#g1)" />
+              <defs>
+                <linearGradient id="g1" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="var(--grad-start)" />
+                  <stop offset="0.6" stop-color="var(--grad-mid)" />
+                  <stop offset="1" stop-color="var(--grad-end)" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <span id="tempLabel">22°C</span>
+            <span class="muted" id="condLabel">Sunny</span>
+          </div>
+          <figure class="speed-sign" aria-label="Speed limit sign">
+            <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
+              <circle cx="60" cy="60" r="56" fill="#ffffff" stroke="#ff3b30" stroke-width="8" />
+              <circle cx="60" cy="60" r="46" fill="#ffffff" stroke="#e6e6e6" stroke-width="2" />
+              <text x="60" y="78" text-anchor="middle"
+                font-family="-apple-system, system-ui, Segoe UI, Roboto, Helvetica, Arial" font-size="52"
+                font-weight="800" fill="#000000" id="speedText">50</text>
+            </svg>
+          </figure>
+        </div>
+
+        <div class="tripCard">
+          <h2>Camera feed</h2>
+          <p>This is where camera feed is visible</p>
+        </div>
+      </section>
+
+      <!-- SETTINGS PAGE WITH REAL CONTROLS -->
+      <section id="settings" class="page">
+        <div class="card settings-wrap">
+          <h2>Settings</h2>
+          <p>Tweak your driving app preferences. Changes save automatically.</p>
+          <form id="settingsForm" novalidate>
+            <div class="settings-grid">
+              <div class="setting">
+                <label class="row"><input type="checkbox" id="alerts.enabled" /> Enable driving alerts</label>
+                <div class="hint">Show on-screen and audible notifications for important events.</div>
+              </div>
+
+              <div class="setting">
+                <label for="alerts.level">Alert sensitivity</label>
+                <div class="row">
+                  <select id="alerts.level">
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+                <div class="hint">How quickly we warn about hazards and speed changes.</div>
+              </div>
+
+              <div class="setting">
+                <label class="row"><input type="checkbox" id="record.autoStart" /> Auto-start trip recording</label>
+                <div class="hint">Begin video and telemetry capture when movement is detected.</div>
+              </div>
+
+              <div class="setting">
+                <label for="video.overlayOpacity">Camera overlay opacity</label>
+                <div class="row"><input type="range" id="video.overlayOpacity" min="0" max="100" step="1" /> <span
+                    id="video.overlayOpacity.out">–</span>%</div>
+                <div class="hint">Adjust the transparency of on-screen widgets.</div>
+              </div>
+
+              <div class="setting">
+                <label for="units.system">Units</label>
+                <div class="row">
+                  <select id="units.system">
+                    <option value="metric">Metric (km, °C)</option>
+                    <option value="imperial">Imperial (mi, °F)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting">
+                <label for="speed.warning">Speed warning mode</label>
+                <div class="row">
+                  <select id="speed.warning">
+                    <option value="off">Off</option>
+                    <option value="onLimit">At limit</option>
+                    <option value="over2">+2 over</option>
+                    <option value="over5">+5 over</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting">
+                <label for="storage.maxGB">Max storage for recordings (GB)</label>
+                <div class="row"><input type="number" id="storage.maxGB" min="1" max="512" step="1" /></div>
+                <div class="hint">Oldest files auto-delete when the cap is reached.</div>
+              </div>
+
+              <div class="setting">
+                <label for="app.theme">Theme</label>
+                <div class="row">
+                  <select id="app.theme">
+                    <option value="auto">Auto</option>
+                    <option value="dark">Dark</option>
+                    <option value="light">Light</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting">
+                <label class="row"><input type="checkbox" id="voice.enabled" /> Voice prompts</label>
+                <div class="row"><input type="range" id="voice.volume" min="0" max="100" step="1" /> <span
+                    id="voice.volume.out">–</span>%</div>
+              </div>
+
+              <div class="setting">
+                <label for="tz.region">Timezone</label>
+                <div class="row">
+                  <select id="tz.region">
+                    <option value="auto">Automatic</option>
+                    <option value="Europe/Bucharest">Europe/Bucharest</option>
+                    <option value="Europe/London">Europe/London</option>
+                    <option value="America/New_York">America/New_York</option>
+                    <option value="Asia/Tokyo">Asia/Tokyo</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting">
+                <label class="row"><input type="checkbox" id="data.upload" /> Upload trips to cloud</label>
+                <div class="hint">Sync summaries and thumbnails when on Wi‑Fi.</div>
+              </div>
+
+              <div class="setting">
+                <label for="system.logLevel">Log level</label>
+                <div class="row">
+                  <select id="system.logLevel">
+                    <option value="warn">Warnings</option>
+                    <option value="info">Info</option>
+                    <option value="debug">Debug</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn" id="resetBtn">Restore defaults</button>
+              <button type="button" class="btn primary" id="exportBtn">Export settings</button>
+              <input type="file" id="importFile" accept="application/json" hidden />
+              <button type="button" class="btn" id="importBtn">Import…</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section id="about" class="page">
+        <div class="card">
+          <h2>About</h2>
+          <p>AUMOVIO • v0.1</p>
+        </div>
+      </section>
+    </main>
+
+
+
+    <nav class="bottom-nav" id="bottomNav" role="tablist" aria-label="Primary">
+      <button type="button" class="nav-btn active" data-route="#home" role="tab" aria-selected="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-10.5Z" fill="currentColor" />
+        </svg>
+        Home
+      </button>
+      <button type="button" class="nav-btn" data-route="#trip" role="tab" aria-selected="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <!-- Road / route icon -->
+          <path d="M4 20h2l3-8 4 12 3-8h4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"
+            stroke-linejoin="round" />
+          <circle cx="5" cy="20" r="2" fill="currentColor" />
+          <circle cx="19" cy="20" r="2" fill="currentColor" />
+        </svg>
+        Trip
+      </button>
+
+
+      <button type="button" class="nav-btn" data-route="#trips" role="tab" aria-selected="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 7h18v10H3V7Zm2 0V4h14v3H5Zm3 13h8v2H8v-2Z" fill="currentColor" />
+        </svg>
+        Trips
+      </button>
+      <button type="button" class="nav-btn" data-route="#settings" role="tab" aria-selected="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M19.14 12.94a7.5 7.5 0 0 0 .05-.94 7.5 7.5 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.52 7.52 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 1h-3.8a.5.5 0 0 0-.49.41l-.36 2.54a7.52 7.52 0 0 0-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L.7 7.97a.5.5 0 0 0 .12.64l2.03 1.58c-.03.31-.05.62-.05.94s.02.63.05.94L.82 13.65a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.61.22l2.39-.96c.5.39 1.05.72 1.63.94l.36 2.54c.05.24.25.41.49.41h3.8c.24 0 .44-.17.49-.41l.36-2.54c.58-.22 1.13-.55 1.63-.94l2.39.96c.22.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"
+            fill="currentColor" />
+        </svg>
+        Settings
+      </button>
+    </nav>
+
+    <div class="scrim" id="scrim"></div>
+    <aside class="drawer" id="drawer" aria-label="Navigation drawer">
+      <div class="drawer-header">
+        <div class="icon-btn gradient" aria-hidden="true" style="width:40px;height:40px"></div>
+        <div class="brand">AUMOVIO</div>
+      </div>
+      <nav>
+        <a href="#home"><span class="dot" style="background:var(--grad-start)"></span> Home</a>
+        <a href="#camera"><span class="dot" style="background:var(--grad-mid)"></span> Camera</a>
+        <a href="#trips"><span class="dot" style="background:var(--grad-end)"></span> Trips</a>
+        <a href="#weather"><span class="dot"
+            style="background:linear-gradient(135deg,var(--grad-start),var(--grad-end))"></span> Weather</a>
+        <a href="#settings"><span class="dot" style="background:#fff"></span> Settings</a>
+        <a href="#about"><span class="dot" style="background:#8e8e93"></span> About</a>
+      </nav>
+    </aside>
+
+    <div class="toast" id="toast" aria-live="polite"></div>
+  </div>
+
+  <script>
+    // ===== Drawer =====
+    const menuBtn = document.getElementById('menuBtn');
+    const drawer = document.getElementById('drawer');
+    const scrim = document.getElementById('scrim');
+    const toast = document.getElementById('toast');
+
+    function openDrawer() { drawer.classList.add('open'); scrim.classList.add('visible'); }
+    function closeDrawer() { drawer.classList.remove('open'); scrim.classList.remove('visible'); }
+
+    scrim.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+    // ===== Router =====
+    const navButtons = Array.from(document.querySelectorAll('.nav-btn'));
+    const drawerLinks = Array.from(drawer.querySelectorAll('a'));
+    const pages = Array.from(document.querySelectorAll('.page'));
+
+    function show(route) {
+      const id = (route || '#home').replace('#', '');
+      pages.forEach(p => p.classList.toggle('active', p.id === id));
+      navButtons.forEach(b => {
+        const active = b.dataset.route === `#${id}`;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active);
+      });
+      toast.textContent = id.charAt(0).toUpperCase() + id.slice(1);
+      toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 600);
+      if (id === 'camera') document.getElementById('speedText').textContent = '50';
+      if (id === 'settings') { applyToUI(); wireSettings(); }
+      if (id === 'trips') { renderTripList(); closeTrip(); } // ← add this
+
+      closeDrawer();
+    }
+
+
+    // events
+    navButtons.forEach(btn => btn.addEventListener('click', () => { const route = btn.dataset.route; location.hash = route; show(route); }));
+    drawerLinks.forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); const route = a.getAttribute('href'); location.hash = route; show(route); }));
+    window.addEventListener('hashchange', () => show(location.hash));
+
+    // Weather stub
+    function setWeather(tempC, condition) {
+      document.getElementById('tempLabel').textContent = `${tempC}°C`;
+      document.getElementById('condLabel').textContent = condition;
+    }
+    setWeather(23, 'Partly Cloudy');
+
+    // ===== Settings state (localStorage) =====
+    const SETTINGS_KEY = 'aumovio.settings.v1';
+    const defaultSettings = {
+      'alerts.enabled': true,
+      'alerts.level': 'medium',
+      'record.autoStart': true,
+      'video.overlayOpacity': 65,
+      'units.system': 'metric',
+      'speed.warning': 'onLimit',
+      'storage.maxGB': 32,
+      'app.theme': 'dark',
+      'voice.enabled': true,
+      'voice.volume': 70,
+      'tz.region': 'auto',
+      'data.upload': false,
+      'system.logLevel': 'warn'
+    };
+
+    function getSettings() {
+      try { return { ...defaultSettings, ...(JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}) }; }
+      catch { return { ...defaultSettings }; }
+    }
+    function saveSettings(patch) {
+      const next = { ...getSettings(), ...patch };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+      return next;
+    }
+
+    function applyToUI() {
+      const s = getSettings();
+      for (const [k, v] of Object.entries(s)) {
+        const el = document.getElementById(k);
+        if (!el) continue;
+        if (el.type === 'checkbox') el.checked = !!v;
+        else if (el.type === 'range' || el.type === 'number' || el.tagName === 'SELECT' || el.type === 'text') el.value = v;
+        // live mirrors
+        const out = document.getElementById(`${k}.out`);
+        if (out) out.textContent = (el.type === 'range' || el.type === 'number') ? String(v) : String(v).toUpperCase().slice(0, 12);
+      }
+    }
+    // ===== Trips data & UI =====
+    const TRIPS_KEY = 'aumovio.trips.v1';
+    const sampleTrips = [
+      {
+        id: 't1', date: '2025-08-16T08:35:00Z', start: 'Str. Lalelelor 12', end: 'Bd. Unirii 45',
+        distanceKm: 12.7, durationMin: 28, maxSpeedKmh: 82, avgSpeedKmh: 27, ecoScore: 86,
+        incidents: 0, notes: 'Weekend coffee run', tags: ['Urban', 'Errands']
+      },
+      {
+        id: 't2', date: '2025-08-17T17:10:00Z', start: 'Piata Victoriei', end: 'Otopeni Airport',
+        distanceKm: 17.9, durationMin: 31, maxSpeedKmh: 104, avgSpeedKmh: 35, ecoScore: 78,
+        incidents: 1, notes: 'Light traffic, 1 sudden brake', tags: ['Ring Road', 'Airport']
+      },
+      {
+        id: 't3', date: '2025-08-18T07:24:00Z', start: 'Chitila', end: 'Pipera',
+        distanceKm: 9.4, durationMin: 26, maxSpeedKmh: 68, avgSpeedKmh: 22, ecoScore: 91,
+        incidents: 0, notes: 'Eco drive challenge', tags: ['Commute']
+      },
+    ];
+
+    function getTrips() {
+      try {
+        const data = JSON.parse(localStorage.getItem(TRIPS_KEY));
+        if (Array.isArray(data) && data.length) return data;
+      } catch { }
+      localStorage.setItem(TRIPS_KEY, JSON.stringify(sampleTrips));
+      return sampleTrips;
+    }
+    function saveTrips(list) { localStorage.setItem(TRIPS_KEY, JSON.stringify(list)); }
+
+    function fmtDate(d) {
+      const dt = new Date(d);
+      return dt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    }
+    function fmtKm(k) { return `${k.toFixed(1)} km`; }
+    function fmtMin(m) { return `${m} min`; }
+
+    const elTripList = () => document.getElementById('tripList');
+    const elDetails = () => document.getElementById('tripDetails');
+    const elTripTitle = () => document.getElementById('tripTitle');
+    const elTripDate = () => document.getElementById('tripDate');
+    const elTripBody = () => document.getElementById('tripBody');
+
+    function renderTripList() {
+      const list = getTrips().slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+      const root = elTripList();
+      root.innerHTML = '';
+      list.forEach(t => {
+        const item = document.createElement('button');
+        item.className = 'trip-item';
+        item.setAttribute('role', 'listitem');
+        item.innerHTML = `
+      <div>
+        <div class="trip-title">${t.start} → ${t.end}</div>
+        <div class="trip-meta">${fmtDate(t.date)} • ${fmtKm(t.distanceKm)} • ${fmtMin(t.durationMin)}</div>
+        <div class="chips">
+          ${t.tags?.map(x => `<span class="chip">${x}</span>`).join('') || ''}
+        </div>
+      </div>
+      <div class="right">
+        <div class="trip-meta">Avg</div>
+        <div style="font-weight:800">${Math.round(t.avgSpeedKmh)} km/h</div>
+      </div>
+    `;
+        item.addEventListener('click', () => openTrip(t.id));
+        root.appendChild(item);
+      });
+    }
+
+    function openTrip(id) {
+      const t = getTrips().find(x => x.id === id);
+      if (!t) return;
+      elTripTitle().textContent = `${t.start} → ${t.end}`;
+      elTripDate().textContent = fmtDate(t.date);
+      elTripBody().innerHTML = `
+    <div class="stats">
+      <div class="stat"><div class="k">Distance</div><div class="v">${fmtKm(t.distanceKm)}</div></div>
+      <div class="stat"><div class="k">Duration</div><div class="v">${fmtMin(t.durationMin)}</div></div>
+      <div class="stat"><div class="k">Avg Speed</div><div class="v">${Math.round(t.avgSpeedKmh)} km/h</div></div>
+      <div class="stat"><div class="k">Max Speed</div><div class="v">${Math.round(t.maxSpeedKmh)} km/h</div></div>
+      <div class="stat"><div class="k">Eco Score</div><div class="v">${t.ecoScore}/100</div></div>
+      <div class="stat"><div class="k">Incidents</div><div class="v">${t.incidents}</div></div>
+    </div>
+    <div class="setting"><label>Notes</label><div class="hint">${t.notes || '—'}</div></div>
+    <div class="actions">
+      <button type="button" class="btn" id="exportTripBtn">Export JSON</button>
+      <button type="button" class="btn" id="deleteTripBtn">Delete</button>
+    </div>
+  `;
+      // actions
+      document.getElementById('exportTripBtn').onclick = () => {
+        const blob = new Blob([JSON.stringify(t, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `trip-${t.id}.json`;
+        a.click(); URL.revokeObjectURL(a.href);
+      };
+      document.getElementById('deleteTripBtn').onclick = () => {
+        const next = getTrips().filter(x => x.id !== id);
+        saveTrips(next);
+        closeTrip();
+        renderTripList();
+        toast.textContent = 'Trip deleted';
+        toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 900);
+      };
+
+      // open sheet
+      elDetails().classList.add('open');
+      elDetails().setAttribute('aria-hidden', 'false');
+    }
+
+    function closeTrip() {
+      elDetails().classList.remove('open');
+      elDetails().setAttribute('aria-hidden', 'true');
+    }
+
+    document.getElementById('tripBackBtn')?.addEventListener('click', closeTrip);
+
+
+    function wireSettings() {
+      const form = document.getElementById('settingsForm');
+      if (!form || form.dataset.wired) return; // only wire once
+      form.dataset.wired = '1';
+
+      form.addEventListener('input', (e) => {
+        const t = e.target;
+        if (!t.id) return;
+        const val = (t.type === 'checkbox') ? t.checked : (t.type === 'number' ? Number(t.value) : t.value);
+        const next = saveSettings({ [t.id]: val });
+        const out = document.getElementById(`${t.id}.out`);
+        if (out) out.textContent = (t.type === 'range' || t.type === 'number') ? String(next[t.id]) : String(next[t.id]);
+      });
+
+      // actions
+      document.getElementById('resetBtn')?.addEventListener('click', () => {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(defaultSettings));
+        applyToUI();
+        toast.textContent = 'Defaults restored';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 900);
+      });
+
+      document.getElementById('exportBtn')?.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(getSettings(), null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'aumovio-settings.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      const importInput = document.getElementById('importFile');
+      document.getElementById('importBtn')?.addEventListener('click', () => importInput.click());
+      importInput?.addEventListener('change', async () => {
+        const file = importInput.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...defaultSettings, ...data }));
+          applyToUI();
+          toast.textContent = 'Settings imported';
+          toast.classList.add('show');
+          setTimeout(() => toast.classList.remove('show'), 900);
+        } catch (err) {
+          toast.textContent = 'Import failed: invalid JSON';
+          toast.classList.add('show');
+          setTimeout(() => toast.classList.remove('show'), 1200);
+        } finally { importInput.value = ''; }
+      });
+    }
+
+
+
+    // Boot
+    applyToUI();
+    wireSettings();
+    show(location.hash || '#home');
+  </script>
+</body>
+
+</html>
